@@ -1,0 +1,29 @@
+name: Build mod
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack zip (if any)
+        run: |
+          ZIP=$(ls *.zip 2>/dev/null | head -1)
+          if [ -n "$ZIP" ]; then unzip -o "$ZIP" -d unpacked; fi
+          DIR=$(dirname "$(find . -name build.gradle | head -1)")
+          echo "PROJECT_DIR=$DIR" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.1'
+      - name: Build
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle build --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medsys-mod
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
